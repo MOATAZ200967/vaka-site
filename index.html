@@ -3,99 +3,136 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vaka — ابني موقعك بالوصف</title>
+<title>vaka — اطلب أي حاجة وأنا أبنيها</title>
 <style>
-  :root { color-scheme: dark; --bg:#0b0f17; --card:#141b29; --line:#26324a; --txt:#eef2f8; --mut:#9fb0c7; --acc:#6d5cff; }
+  :root { color-scheme: dark; --bg:#0b0f17; --card:#141b29; --field:#0d1320; --line:#26324a; --txt:#eef2f8; --mut:#9fb0c7; --acc:#6d5cff; }
   * { box-sizing:border-box; font-family:system-ui,"Segoe UI",Tahoma,sans-serif; }
-  body { margin:0; background:var(--bg); color:var(--txt); }
-  header { padding:28px 20px 8px; text-align:center; }
-  h1 { margin:0; font-size:44px; letter-spacing:1px; }
-  header p { color:var(--mut); margin:6px 0 0; }
-  main { max-width:980px; margin:0 auto; padding:20px; display:grid; gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; }
-  label { display:block; margin:0 0 8px; font-weight:600; }
-  textarea, input, select { width:100%; background:#0d1320; color:var(--txt); border:1px solid var(--line);
-    border-radius:10px; padding:12px; font-size:16px; }
-  textarea { min-height:110px; resize:vertical; }
-  .row { display:grid; grid-template-columns:1fr 220px; gap:12px; }
-  .provider-row { grid-template-columns:220px 1fr ; }
-  @media (max-width:640px){ .row{grid-template-columns:1fr;} }
-  small { color:var(--mut); display:block; margin-top:6px; line-height:1.6; }
-  button { background:var(--acc); color:#fff; border:0; border-radius:10px;
-    padding:13px 22px; font-size:16px; font-weight:700; cursor:pointer; }
+  [hidden] { display:none !important; }
+  html, body { height:100%; }
+  body { margin:0; background:var(--bg); color:var(--txt); display:flex; flex-direction:column; }
+
+  header { display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:baseline; gap:10px; flex:1; min-width:0; }
+  h1 { margin:0; font-size:26px; letter-spacing:1px; }
+  header p { margin:0; color:var(--mut); font-size:13px; }
+  @media (max-width:640px){ header p { display:none; } h1 { font-size:22px; } }
+
+  button { font-family:inherit; background:var(--acc); color:#fff; border:0; border-radius:10px;
+    padding:11px 18px; font-size:15px; font-weight:700; cursor:pointer; }
   button.secondary { background:#22304a; }
-  button:disabled { opacity:.55; cursor:wait; }
-  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
-  #status { color:var(--mut); min-height:24px; margin-top:10px; }
-  iframe { width:100%; height:560px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+
+  .app { flex:1; min-height:0; display:grid; grid-template-columns:minmax(320px,430px) minmax(0,1fr);
+    gap:14px; padding:14px 18px 18px; }
+  @media (max-width:900px){ html, body { height:auto; } .app { grid-template-columns:minmax(0,1fr); } }
+
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; min-height:0;
+    display:flex; flex-direction:column; overflow:hidden; }
+
+  .settings { padding:14px; border-bottom:1px solid var(--line); display:grid; gap:10px; }
+  label { display:block; margin:0 0 6px; font-size:13px; font-weight:600; color:var(--mut); }
+  input, select, textarea { width:100%; background:var(--field); color:var(--txt); border:1px solid var(--line);
+    border-radius:10px; padding:10px 12px; font-size:15px; font-family:inherit; }
+  select { appearance:none; }
+  .row { display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px; }
+  @media (max-width:420px){ .row { grid-template-columns:minmax(0,1fr); } }
+  small { color:var(--mut); display:block; margin-top:6px; font-size:12px; line-height:1.6; }
+
+  .msgs { flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
+  @media (max-width:900px){ .msgs { flex:none; height:46vh; } }
+
+  .msg { max-width:90%; padding:10px 13px; border-radius:14px; font-size:14.5px; line-height:1.7;
+    white-space:pre-wrap; overflow-wrap:anywhere; }
+  .msg.user { align-self:flex-start; background:var(--acc); color:#fff; border-bottom-right-radius:4px; }
+  .msg.bot { align-self:flex-end; background:var(--field); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .msg.err { border-color:#5b2530; background:#241119; color:#ffc9cf; }
+
+  .hint { align-self:center; text-align:center; color:var(--mut); font-size:14px; line-height:1.9; margin:auto 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px; }
+  .chip { background:var(--field); border:1px solid var(--line); color:var(--txt); border-radius:999px;
+    padding:7px 12px; font-size:13px; cursor:pointer; }
+  .chip:hover { border-color:var(--acc); }
+
+  .composer { border-top:1px solid var(--line); padding:12px; display:flex; gap:10px; align-items:flex-end; }
+  .composer textarea { resize:none; min-height:46px; max-height:140px; line-height:1.6; }
+  .composer button { padding:12px 18px; white-space:nowrap; }
+
+  .stage-head { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); }
+  .stage-head .title { font-size:13px; font-weight:600; color:var(--mut); flex:1; }
+  .stage-head button { padding:8px 14px; font-size:13px; }
+  iframe { flex:1; width:100%; min-height:0; border:0; background:#fff; }
+  @media (max-width:900px){ iframe { flex:none; height:60vh; } }
+  .stage-empty { flex:1; display:grid; place-items:center; color:var(--mut); font-size:14px; text-align:center; padding:24px; }
+  @media (max-width:900px){ .stage-empty { height:60vh; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>vaka</h1>
-  <p>اوصف الموقع، وأنا أبنيهولك — من غير كريديت ولا إحالات.</p>
+  <div class="brand">
+    <h1>vaka</h1>
+    <p>اطلب أي حاجة — لعبة، أداة، حاسبة، صفحة — وأنا أبنيها، وتعدّلها بالكلام.</p>
+  </div>
+  <button id="reset" class="secondary" type="button">جديد</button>
 </header>
-<main>
-  <section class="card">
-    <label for="desc">وصف الموقع</label>
-    <textarea id="desc" placeholder="مثال: موقع لكافيه في القاهرة، منيو وأسعار وزر حجز، ألوان دافية"></textarea>
-    <div class="row provider-row" style="margin-top:14px">
-      <div>
-        <label for="provider">المزوّد</label>
-        <select id="provider">
-          <option value="gemini">Gemini</option>
-          <option value="openrouter" selected>OpenRouter</option>
-          <option value="groq">Groq</option>
-        </select>
+
+<main class="app">
+  <section class="panel chat">
+    <div class="settings">
+      <div class="row">
+        <div>
+          <label for="provider">المزوّد</label>
+          <select id="provider">
+            <option value="gemini">Gemini</option>
+            <option value="openrouter" selected>OpenRouter</option>
+            <option value="groq">Groq</option>
+          </select>
+        </div>
+        <div>
+          <label for="model">النموذج</label>
+          <input id="model" list="openrouter-models" value="z-ai/glm-5.3:free">
+          <datalist id="openrouter-models">
+            <option value="google/gemma-4-31b-it:free"></option>
+            <option value="google/gemma-4-26b-a4b-it:free"></option>
+            <option value="nvidia/nemotron-3.5-lightning:free"></option>
+          </datalist>
+          <small id="modelHint">موديلات OpenRouter مجانية أخرى: google/gemma-4-31b-it:free، google/gemma-4-26b-a4b-it:free، nvidia/nemotron-3.5-lightning:free</small>
+        </div>
       </div>
       <div>
-        <label for="model">النموذج</label>
-        <input id="model" list="openrouter-models" value="z-ai/glm-5.3:free">
-        <datalist id="openrouter-models">
-          <option value="google/gemma-4-31b-it:free"></option>
-          <option value="google/gemma-4-26b-a4b-it:free"></option>
-          <option value="nvidia/nemotron-3.5-lightning:free"></option>
-        </datalist>
-        <small id="modelHint">موديلات OpenRouter مجانية أخرى: google/gemma-4-31b-it:free، google/gemma-4-26b-a4b-it:free، nvidia/nemotron-3.5-lightning:free</small>
-      </div>
-    </div>
-    <div class="row" style="margin-top:14px">
-      <div style="grid-column:1 / -1">
         <label for="key" id="keyLabel">مفتاح OpenRouter (اختياري)</label>
         <input id="key" type="password" autocomplete="off" placeholder="من OpenRouter">
         <small id="keyHint">المفتاح بيفضل في المتصفح وبيتبع بس لمزوّد OpenRouter المختار. من غير مفتاح هتشتغل نسخة تجريبية بقالب جاهز.</small>
       </div>
     </div>
-    <div class="actions">
-      <button id="build">ابني الموقع</button>
-      <button id="download" class="secondary" disabled>نزّل السورس</button>
+
+    <div id="msgs" class="msgs"></div>
+
+    <form id="composer" class="composer">
+      <textarea id="msg" rows="1" placeholder="اكتب اللي عايز تبنيه أو تعدّله…"></textarea>
+      <button id="send" type="submit">ابعت</button>
+    </form>
+  </section>
+
+  <section class="panel stage">
+    <div class="stage-head">
+      <span class="title">المعاينة</span>
+      <button id="download" class="secondary" type="button" disabled>نزّل السورس</button>
     </div>
-    <div id="status"></div>
-  </section>
-
-  <section class="card">
-    <label for="edit">تعديل على الموقع</label>
-    <textarea id="edit" style="min-height:64px" placeholder="مثال: خلّي الألوان غامقة وزوّد قسم آراء العملاء"></textarea>
-    <div class="actions"><button id="apply" class="secondary" disabled>طبّق التعديل</button></div>
-  </section>
-
-  <section class="card">
-    <label>المعاينة</label>
-    <iframe id="preview" title="vaka preview" sandbox="allow-scripts"></iframe>
+    <div id="previewEmpty" class="stage-empty">لسه مفيش حاجة مبنية — اكتب أول طلب في الشات.</div>
+    <iframe id="preview" title="vaka preview" sandbox="allow-scripts" hidden></iframe>
   </section>
 </main>
 
 <script>
 // ---- Owner controls (edit in code, not by chat) ----
 const CONFIG = {
-  enableImages: false,        // true = image requests allowed (needs a provider)
+  enableImages: false,        // true = vaka may be asked to generate an image file (it builds pages, not pictures)
   enableSourceDownload: true, // false = hide source download
   blockedTerms: [],           // e.g. ["قمار", "gambling"]
 };
 // ---------------------------------------------------
 
 const $ = (id) => document.getElementById(id);
-let currentHtml = "";
 const PROVIDERS = {
   gemini: { label: "Gemini", model: "gemini-2.5-flash", keyHint: "من Google AI Studio" },
   openrouter: { label: "OpenRouter", model: "z-ai/glm-5.3:free", keyHint: "من OpenRouter" },
@@ -121,41 +158,139 @@ $("provider").addEventListener("change", () => {
 });
 syncProviderFields();
 
-function setStatus(t) { $("status").textContent = t; }
+const SYSTEM_PROMPT = [
+  "You are vaka. The user describes anything they want built, and you build it as ONE working self-contained HTML file.",
+  "",
+  "Output rules:",
+  "- Reply with the HTML file and nothing else: no markdown fences, no explanation, no question before it.",
+  "- Start with <!doctype html>. All CSS in <style>, all JS in <script>, inside that one file. No build step, no extra files.",
+  "- Always return the complete file, never a partial file, a diff or a truncated copy.",
+  "",
+  "What to build:",
+  "- Whatever is asked: a website, landing page, web app, game, calculator, converter, tool, form, dashboard, quiz, timer, chart, anything at all.",
+  "- Make it actually work. Every button, field, key press, score, calculation and state change must do what it looks like it does.",
+  "- Real content only: real names, numbers, prices, labels and copy written for this exact request. No lorem ipsum, no \"TODO\", no \"قريباً\", no dummy placeholders, no dead links, no empty sections.",
+  "- If the request is in Arabic, the interface is Arabic with lang=\"ar\" dir=\"rtl\". Otherwise match the language of the request.",
+  "- Responsive: usable from 360px wide up to a desktop screen, with no horizontal scrolling.",
+  "- Polished look: sensible colour, spacing, type scale and light motion. Build graphics from CSS, inline SVG and emoji.",
+  "",
+  "Runtime limits (the file runs inside a sandboxed iframe with no network and no storage):",
+  "- No fetch, XHR, WebSocket, external scripts, stylesheets, fonts, images or CDNs. Everything inline.",
+  "- No localStorage, sessionStorage, cookies or IndexedDB. Keep all state in JavaScript variables.",
+  "- No alert, confirm or prompt; build that interaction inside the page.",
+  "- Call preventDefault() on every form submit and keep the whole flow inside the page."
+].join("\n");
+
+let currentHtml = "";
+let turns = [];          // { text } for each request the user sent in this project
+let busy = false;
+
 function esc(s) {
   return s.replace(/[&<>"']/g, (c) =>
     ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
 }
+
 function checkRequest(text) {
-  if (!CONFIG.enableImages && /صورة|صور|ارسم|image|photo|picture|draw/i.test(text)) {
-    return "الصور مقفولة من الإعدادات، أنا ببني مواقع بس.";
+  // vaka builds pages, not pictures: only an explicit request to generate an image is refused.
+  const wantsImage = /^\s*(?:اعمل|ارسم|ولّد|ولد|generate|draw|create|make)\s+(?:لي|لى|me\s+)?(?:an?\s+)?(?:صورة|صور|لوجو|شعار|image|photo|picture|logo|illustration)/i;
+  if (!CONFIG.enableImages && wantsImage.test(text)) {
+    return "أنا ببني صفحات شغالة، مش بولّد صور. اطلب مني صفحة أو أداة أو لعبة وأنا أعملها.";
   }
   const hit = CONFIG.blockedTerms.find((t) => text.toLowerCase().includes(t.toLowerCase()));
   if (hit) return "الموضوع ده في قائمة المحظورات.";
   return null;
 }
+
+function addMsg(who, text, isError) {
+  const el = document.createElement("div");
+  el.className = "msg " + who + (isError ? " err" : "");
+  el.textContent = text;
+  $("msgs").appendChild(el);
+  $("msgs").scrollTop = $("msgs").scrollHeight;
+  return el;
+}
+
+function clearHint() {
+  const hint = $("msgs").querySelector(".hint");
+  if (hint) hint.remove();
+}
+
+function showHint() {
+  const hint = document.createElement("div");
+  hint.className = "hint";
+  hint.textContent = "اكتب أي حاجة عايز تبنيها. مثال: لعبة تخمين رقم، حاسبة قروض، داشبورد مبيعات، صفحة لكافيه.";
+  const chips = document.createElement("div");
+  chips.className = "chips";
+  ["لعبة ثعبان", "حاسبة قروض", "لاندنج بيج لكافيه", "داشبورد مبيعات", "فورم تسجيل"].forEach((label) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = label;
+    b.onclick = () => { $("msg").value = label; autosize(); $("msg").focus(); };
+    chips.appendChild(b);
+  });
+  hint.appendChild(chips);
+  $("msgs").appendChild(hint);
+}
+
+function autosize() {
+  const t = $("msg");
+  t.style.height = "auto";
+  t.style.height = Math.min(t.scrollHeight, 140) + "px";
+}
+
 function show(html) {
   currentHtml = html;
   $("preview").srcdoc = html;
+  $("preview").hidden = false;
+  $("previewEmpty").hidden = true;
   $("download").disabled = !CONFIG.enableSourceDownload;
-  $("apply").disabled = false;
 }
+
+function clearAll() {
+  currentHtml = "";
+  turns = [];
+  $("msgs").innerHTML = "";
+  $("preview").removeAttribute("srcdoc");
+  $("preview").hidden = true;
+  $("previewEmpty").hidden = false;
+  $("download").disabled = true;
+  $("msg").value = "";
+  autosize();
+  showHint();
+  $("msg").focus();
+}
+
 function demoSite(desc) {
-  const title = esc(desc.split(/[،.\n]/)[0].slice(0, 60) || "موقعي");
+  const title = esc(desc.split(/[،.\n]/)[0].slice(0, 60) || "تجربة vaka");
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
 <style>body{font-family:system-ui,Tahoma,sans-serif;margin:0;background:#fff7ed;color:#1f2937}
 .hero{padding:72px 24px;text-align:center;background:linear-gradient(135deg,#ffedd5,#e0e7ff)}
-h1{font-size:42px;margin:0 0 12px}.wrap{max-width:860px;margin:auto;padding:36px 24px}
+h1{font-size:38px;margin:0 0 12px}.wrap{max-width:860px;margin:auto;padding:36px 24px}
 .card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:22px;margin:14px 0}
 button{background:#6d5cff;color:#fff;border:0;border-radius:10px;padding:12px 24px;font-size:16px}</style>
 </head><body><div class="hero"><h1>${title}</h1><p>${esc(desc)}</p>
 <button>ابدأ دلوقتي</button></div><div class="wrap">
-<div class="card"><h2>عنّا</h2><p>دي نسخة تجريبية من vaka من غير مفتاح AI. حط مفتاح المزوّد المختار عشان يتولّد موقع كامل مخصوص لوصفك.</p></div>
-<div class="card"><h2>خدماتنا</h2><p>خدمة أولى — خدمة تانية — خدمة تالتة.</p></div>
-<div class="card"><h2>تواصل معانا</h2><p>ابعت رسالة وهنرد عليك بسرعة.</p></div>
+<div class="card"><h2>دي نسخة تجريبية</h2><p>الصفحة دي قالب جاهز من vaka. حط مفتاح المزوّد المختار عشان يتولّد اللي طلبته بالظبط — لعبة، أداة، داشبورد، أو أي حاجة تانية.</p></div>
+<div class="card"><h2>إيه اللي هيجي مكانها</h2><p>ملف HTML واحد شغال، بكل اللي طلبته — بالعربي وبالشكل اللي يناسب الطلب.</p></div>
+<div class="card"><h2>بعد كده</h2><p>تقدر تكمّل بالكلام: «خلّي الألوان غامقة»، «زوّد قسم آراء العملاء»، «خليها تشتغل على الموبايل».</p></div>
 </div></body></html>`;
 }
+
+function buildPrompt(request) {
+  const parts = [];
+  const earlier = turns.slice(0, -1).map((t, i) => `${i + 1}. ${t.text}`).slice(-6);
+  if (earlier.length) parts.push("Earlier requests for this same project:\n" + earlier.join("\n"));
+  if (currentHtml) {
+    parts.push("The current file (update it, keep everything that already works unless the request changes it):\n\n" + currentHtml);
+    parts.push("Apply this change and return the full updated file only:\n" + request);
+  } else {
+    parts.push("Build this and return the full file only:\n" + request);
+  }
+  return parts.join("\n\n---\n\n");
+}
+
 async function generate(prompt) {
   const key = $("key").value.trim();
   const provider = $("provider").value;
@@ -168,8 +303,7 @@ async function generate(prompt) {
       { method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text:
-            "You are vaka, a website builder. Reply with ONE complete self-contained HTML file only, inline CSS/JS, responsive, real copy, no markdown fences, no explanations." }] },
+          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
           contents: [{ role: "user", parts: [{ text: prompt }] }],
         }) });
     if (!res.ok) {
@@ -183,14 +317,13 @@ async function generate(prompt) {
     const endpoint = provider === "openrouter"
       ? "https://openrouter.ai/api/v1/chat/completions"
       : "https://api.groq.com/openai/v1/chat/completions";
-    const systemPrompt = "You are vaka, a website builder. Reply with ONE complete self-contained HTML file only, inline CSS/JS, responsive, real copy, no markdown fences, no explanations.";
     const res = await fetch(endpoint, {
       method: "POST",
       headers: { "content-type": "application/json", "Authorization": `Bearer ${key}` },
       body: JSON.stringify({
         model,
         messages: [
-          { role: "system", content: systemPrompt },
+          { role: "system", content: SYSTEM_PROMPT },
           { role: "user", content: prompt },
         ],
       }),
@@ -212,46 +345,74 @@ async function generate(prompt) {
   if (start === -1) throw new Error("النموذج مرجّعش HTML صالح");
   return html.slice(start);
 }
-$("build").onclick = async () => {
-  const desc = $("desc").value.trim();
-  if (!desc) return setStatus("اكتب وصف الموقع الأول.");
-  const blocked = checkRequest(desc);
-  if (blocked) return setStatus(blocked);
-  if (!$("key").value.trim()) {
-    show(demoSite(desc));
-    return setStatus(`دي نسخة تجريبية بقالب جاهز. حط مفتاح ${selectedProvider().label} لتوليد كامل.`);
+
+function setBusy(value) {
+  busy = value;
+  $("send").disabled = value;
+  $("send").textContent = value ? "بيبني…" : "ابعت";
+}
+
+async function send() {
+  if (busy) return;
+  const text = $("msg").value.trim();
+  if (!text) return;
+  clearHint();
+  $("msg").value = "";
+  autosize();
+  addMsg("user", text);
+  turns.push({ text });
+
+  const blocked = checkRequest(text);
+  if (blocked) { addMsg("bot", blocked); return; }
+
+  const key = $("key").value.trim();
+  if (!key) {
+    if (!currentHtml) {
+      show(demoSite(text));
+      addMsg("bot", `دي نسخة تجريبية بقالب جاهز. حط مفتاح ${selectedProvider().label} فوق عشان أبني اللي طلبته بالظبط.`);
+    } else {
+      addMsg("bot", `التعديل محتاج مفتاح ${selectedProvider().label}. حطه فوق وأنا أكمّل.`);
+    }
+    return;
   }
-  $("build").disabled = true; setStatus("ببني الموقع…");
+
+  const first = !currentHtml;
+  setBusy(true);
+  const typing = addMsg("bot", "…");
   try {
-    show(await generate("Build a website from this description:\n" + desc));
-    setStatus("خلص ✅ عدّل من تحت أو نزّل السورس.");
-  } catch (e) { setStatus("حصلت مشكلة: " + e.message); }
-  $("build").disabled = false;
-};
-$("apply").onclick = async () => {
-  const edit = $("edit").value.trim();
-  if (!edit || !currentHtml) return;
-  const blocked = checkRequest(edit);
-  if (blocked) return setStatus(blocked);
-  if (!$("key").value.trim()) return setStatus(`التعديل محتاج مفتاح ${selectedProvider().label}.`);
-  $("apply").disabled = true; setStatus("بعدّل…");
-  try {
-    show(await generate(
-      "Here is the current website HTML:\n\n" + currentHtml +
-      "\n\nApply this change and return the full updated HTML only:\n" + edit));
-    setStatus("اتعدّل ✅");
-  } catch (e) { setStatus("حصلت مشكلة: " + e.message); }
-  $("apply").disabled = false;
-};
+    const html = await generate(buildPrompt(text));
+    show(html);
+    const complete = /<\/html>\s*$/i.test(html);
+    typing.textContent = first
+      ? "تم — دي أول نسخة. قولي أي تعديل عايزه."
+      : "تم التعديل.";
+    if (!complete) typing.textContent += " (الملف ممكن يكون ناقص — ابعت «كمّل» لو فيه حاجة مش ظاهرة.)";
+  } catch (e) {
+    typing.className = "msg bot err";
+    typing.textContent = "حصلت مشكلة: " + e.message;
+  }
+  setBusy(false);
+}
+
+$("composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+$("msg").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+});
+$("msg").addEventListener("input", autosize);
+$("reset").addEventListener("click", clearAll);
+
 $("download").onclick = () => {
   if (!currentHtml || !CONFIG.enableSourceDownload) return;
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([currentHtml], { type: "text/html" }));
-  a.download = "vaka-site.html";
+  a.download = "vaka.html";
   a.click();
   URL.revokeObjectURL(a.href);
 };
+
 if (!CONFIG.enableSourceDownload) $("download").style.display = "none";
+showHint();
+autosize();
 </script>
 </body>
 </html>
