@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vaka — ابني موقعك بالوصف</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0f17; --card:#141b29; --line:#26324a; --txt:#eef2f8; --mut:#9fb0c7; --acc:#6d5cff; }
+  * { box-sizing:border-box; font-family:system-ui,"Segoe UI",Tahoma,sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--txt); }
+  header { padding:28px 20px 8px; text-align:center; }
+  h1 { margin:0; font-size:44px; letter-spacing:1px; }
+  header p { color:var(--mut); margin:6px 0 0; }
+  main { max-width:980px; margin:0 auto; padding:20px; display:grid; gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; }
+  label { display:block; margin:0 0 8px; font-weight:600; }
+  textarea, input { width:100%; background:#0d1320; color:var(--txt); border:1px solid var(--line);
+    border-radius:10px; padding:12px; font-size:16px; }
+  textarea { min-height:110px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 220px; gap:12px; }
+  @media (max-width:640px){ .row{grid-template-columns:1fr;} }
+  small { color:var(--mut); display:block; margin-top:6px; line-height:1.6; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:10px;
+    padding:13px 22px; font-size:16px; font-weight:700; cursor:pointer; }
+  button.secondary { background:#22304a; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  #status { color:var(--mut); min-height:24px; margin-top:10px; }
+  iframe { width:100%; height:560px; border:1px solid var(--line); border-radius:12px; background:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>vaka</h1>
+  <p>اوصف الموقع، وأنا أبنيهولك — من غير كريديت ولا إحالات.</p>
+</header>
+<main>
+  <section class="card">
+    <label for="desc">وصف الموقع</label>
+    <textarea id="desc" placeholder="مثال: موقع لكافيه في القاهرة، منيو وأسعار وزر حجز، ألوان دافية"></textarea>
+    <div class="row" style="margin-top:14px">
+      <div>
+        <label for="key">مفتاح Gemini المجاني (اختياري)</label>
+        <input id="key" type="password" autocomplete="off" placeholder="من Google AI Studio">
+        <small>المفتاح بيقعد في متصفحك بس ومبيتبعتش لأي سيرفر غير Google.
+        من غير مفتاح هتشتغل نسخة تجريبية بقالب جاهز.</small>
+      </div>
+      <div>
+        <label for="model">النموذج</label>
+        <input id="model" value="gemini-2.5-flash">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="build">ابني الموقع</button>
+      <button id="download" class="secondary" disabled>نزّل السورس</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <section class="card">
+    <label for="edit">تعديل على الموقع</label>
+    <textarea id="edit" style="min-height:64px" placeholder="مثال: خلّي الألوان غامقة وزوّد قسم آراء العملاء"></textarea>
+    <div class="actions"><button id="apply" class="secondary" disabled>طبّق التعديل</button></div>
+  </section>
+
+  <section class="card">
+    <label>المعاينة</label>
+    <iframe id="preview" title="vaka preview" sandbox="allow-scripts"></iframe>
+  </section>
+</main>
+
+<script>
+// ---- Owner controls (edit in code, not by chat) ----
+const CONFIG = {
+  enableImages: false,        // true = image requests allowed (needs a provider)
+  enableSourceDownload: true, // false = hide source download
+  blockedTerms: [],           // e.g. ["قمار", "gambling"]
+};
+// ---------------------------------------------------
+
+const $ = (id) => document.getElementById(id);
+let currentHtml = "";
+
+function setStatus(t) { $("status").textContent = t; }
+function esc(s) {
+  return s.replace(/[&<>"']/g, (c) =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+function checkRequest(text) {
+  if (!CONFIG.enableImages && /صورة|صور|ارسم|image|photo|picture|draw/i.test(text)) {
+    return "الصور مقفولة من الإعدادات، أنا ببني مواقع بس.";
+  }
+  const hit = CONFIG.blockedTerms.find((t) => text.toLowerCase().includes(t.toLowerCase()));
+  if (hit) return "الموضوع ده في قائمة المحظورات.";
+  return null;
+}
+function show(html) {
+  currentHtml = html;
+  $("preview").srcdoc = html;
+  $("download").disabled = !CONFIG.enableSourceDownload;
+  $("apply").disabled = false;
+}
+function demoSite(desc) {
+  const title = esc(desc.split(/[،.\n]/)[0].slice(0, 60) || "موقعي");
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+<style>body{font-family:system-ui,Tahoma,sans-serif;margin:0;background:#fff7ed;color:#1f2937}
+.hero{padding:72px 24px;text-align:center;background:linear-gradient(135deg,#ffedd5,#e0e7ff)}
+h1{font-size:42px;margin:0 0 12px}.wrap{max-width:860px;margin:auto;padding:36px 24px}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:22px;margin:14px 0}
+button{background:#6d5cff;color:#fff;border:0;border-radius:10px;padding:12px 24px;font-size:16px}</style>
+</head><body><div class="hero"><h1>${title}</h1><p>${esc(desc)}</p>
+<button>ابدأ دلوقتي</button></div><div class="wrap">
+<div class="card"><h2>عنّا</h2><p>دي نسخة تجريبية من vaka من غير مفتاح AI. حط مفتاح Gemini المجاني عشان يتولّد موقع كامل مخصوص لوصفك.</p></div>
+<div class="card"><h2>خدماتنا</h2><p>خدمة أولى — خدمة تانية — خدمة تالتة.</p></div>
+<div class="card"><h2>تواصل معانا</h2><p>ابعت رسالة وهنرد عليك بسرعة.</p></div>
+</div></body></html>`;
+}
+async function generate(prompt) {
+  const key = $("key").value.trim();
+  const model = $("model").value.trim() || "gemini-2.5-flash";
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    { method: "POST",
+      headers: { "content-type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text:
+          "You are vaka, a website builder. Reply with ONE complete self-contained HTML file only, inline CSS/JS, responsive, real copy, no markdown fences, no explanations." }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+      }) });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  const data = await res.json();
+  let html = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
+  html = html.trim().replace(/^```(?:html)?\s*/i, "").replace(/\s*```$/, "");
+  const start = html.search(/<!doctype html|<html[\s>]/i);
+  if (start === -1) throw new Error("النموذج مرجّعش HTML صالح");
+  return html.slice(start);
+}
+$("build").onclick = async () => {
+  const desc = $("desc").value.trim();
+  if (!desc) return setStatus("اكتب وصف الموقع الأول.");
+  const blocked = checkRequest(desc);
+  if (blocked) return setStatus(blocked);
+  if (!$("key").value.trim()) {
+    show(demoSite(desc));
+    return setStatus("دي نسخة تجريبية بقالب جاهز. حط مفتاح Gemini المجاني لتوليد كامل.");
+  }
+  $("build").disabled = true; setStatus("ببني الموقع…");
+  try {
+    show(await generate("Build a website from this description:\n" + desc));
+    setStatus("خلص ✅ عدّل من تحت أو نزّل السورس.");
+  } catch (e) { setStatus("حصلت مشكلة: " + e.message); }
+  $("build").disabled = false;
+};
+$("apply").onclick = async () => {
+  const edit = $("edit").value.trim();
+  if (!edit || !currentHtml) return;
+  const blocked = checkRequest(edit);
+  if (blocked) return setStatus(blocked);
+  if (!$("key").value.trim()) return setStatus("التعديل محتاج مفتاح Gemini المجاني.");
+  $("apply").disabled = true; setStatus("بعدّل…");
+  try {
+    show(await generate(
+      "Here is the current website HTML:\n\n" + currentHtml +
+      "\n\nApply this change and return the full updated HTML only:\n" + edit));
+    setStatus("اتعدّل ✅");
+  } catch (e) { setStatus("حصلت مشكلة: " + e.message); }
+  $("apply").disabled = false;
+};
+$("download").onclick = () => {
+  if (!currentHtml || !CONFIG.enableSourceDownload) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([currentHtml], { type: "text/html" }));
+  a.download = "vaka-site.html";
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+if (!CONFIG.enableSourceDownload) $("download").style.display = "none";
+</script>
+</body>
+</html>
+
