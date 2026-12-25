@@ -3,416 +3,483 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vaka — اطلب أي حاجة وأنا أبنيها</title>
+<title>vaka — اكتب أي حاجة، وأنا أنفّذها</title>
 <style>
-  :root { color-scheme: dark; --bg:#0b0f17; --card:#141b29; --field:#0d1320; --line:#26324a; --txt:#eef2f8; --mut:#9fb0c7; --acc:#6d5cff; }
+  :root { color-scheme: dark; --bg:#0b0f17; --card:#141b29; --field:#0d1320; --line:#26324a;
+    --txt:#eef2f8; --mut:#9fb0c7; --acc:#6d5cff; --ok:#28c07b; --err:#ff7d8c; }
   * { box-sizing:border-box; font-family:system-ui,"Segoe UI",Tahoma,sans-serif; }
   [hidden] { display:none !important; }
   html, body { height:100%; }
   body { margin:0; background:var(--bg); color:var(--txt); display:flex; flex-direction:column; }
 
-  header { display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--line); }
+  header { display:flex; align-items:center; gap:10px; padding:11px 16px; border-bottom:1px solid var(--line); }
   .brand { display:flex; align-items:baseline; gap:10px; flex:1; min-width:0; }
-  h1 { margin:0; font-size:26px; letter-spacing:1px; }
+  h1 { margin:0; font-size:24px; letter-spacing:1px; }
   header p { margin:0; color:var(--mut); font-size:13px; }
-  @media (max-width:640px){ header p { display:none; } h1 { font-size:22px; } }
+  @media (max-width:700px){ header p { display:none; } h1 { font-size:21px; } }
 
   button { font-family:inherit; background:var(--acc); color:#fff; border:0; border-radius:10px;
-    padding:11px 18px; font-size:15px; font-weight:700; cursor:pointer; }
+    padding:10px 16px; font-size:14px; font-weight:700; cursor:pointer; }
   button.secondary { background:#22304a; }
-  button:disabled { opacity:.5; cursor:not-allowed; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--txt); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  select, textarea { font-family:inherit; }
+  select { background:var(--field); color:var(--txt); border:1px solid var(--line); border-radius:10px;
+    padding:9px 10px; font-size:13px; max-width:190px; }
 
-  .app { flex:1; min-height:0; display:grid; grid-template-columns:minmax(320px,430px) minmax(0,1fr);
-    gap:14px; padding:14px 18px 18px; }
+  .app { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(330px,440px);
+    gap:12px; padding:12px 16px 16px; }
   @media (max-width:900px){ html, body { height:auto; } .app { grid-template-columns:minmax(0,1fr); } }
 
   .panel { background:var(--card); border:1px solid var(--line); border-radius:16px; min-height:0;
     display:flex; flex-direction:column; overflow:hidden; }
 
-  .settings { padding:14px; border-bottom:1px solid var(--line); display:grid; gap:10px; }
-  label { display:block; margin:0 0 6px; font-size:13px; font-weight:600; color:var(--mut); }
-  input, select, textarea { width:100%; background:var(--field); color:var(--txt); border:1px solid var(--line);
-    border-radius:10px; padding:10px 12px; font-size:15px; font-family:inherit; }
-  select { appearance:none; }
-  .row { display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px; }
-  @media (max-width:420px){ .row { grid-template-columns:minmax(0,1fr); } }
-  small { color:var(--mut); display:block; margin-top:6px; font-size:12px; line-height:1.6; }
-
   .msgs { flex:1; min-height:0; overflow-y:auto; padding:14px; display:flex; flex-direction:column; gap:10px; }
-  @media (max-width:900px){ .msgs { flex:none; height:46vh; } }
+  @media (max-width:900px){ .msgs { flex:none; height:52vh; } }
 
-  .msg { max-width:90%; padding:10px 13px; border-radius:14px; font-size:14.5px; line-height:1.7;
+  .msg { max-width:88%; padding:10px 13px; border-radius:14px; font-size:14.5px; line-height:1.75;
     white-space:pre-wrap; overflow-wrap:anywhere; }
   .msg.user { align-self:flex-start; background:var(--acc); color:#fff; border-bottom-right-radius:4px; }
   .msg.bot { align-self:flex-end; background:var(--field); border:1px solid var(--line); border-bottom-left-radius:4px; }
-  .msg.err { border-color:#5b2530; background:#241119; color:#ffc9cf; }
+  .msg.err { border-color:#5b2530; background:#241119; color:var(--err); }
+  .msg.working { color:var(--mut); }
+  .dots:after { content:""; animation:dots 1.2s steps(4,end) infinite; }
+  @keyframes dots { 0%{content:"";} 25%{content:".";} 50%{content:"..";} 75%{content:"...";} }
 
   .hint { align-self:center; text-align:center; color:var(--mut); font-size:14px; line-height:1.9; margin:auto 0; }
-  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px; }
   .chip { background:var(--field); border:1px solid var(--line); color:var(--txt); border-radius:999px;
     padding:7px 12px; font-size:13px; cursor:pointer; }
   .chip:hover { border-color:var(--acc); }
 
-  .composer { border-top:1px solid var(--line); padding:12px; display:flex; gap:10px; align-items:flex-end; }
-  .composer textarea { resize:none; min-height:46px; max-height:140px; line-height:1.6; }
+  .art-chip { display:flex; align-items:center; gap:8px; margin-top:8px; padding-top:8px;
+    border-top:1px dashed var(--line); font-size:12.5px; color:var(--mut); }
+  .art-chip b { color:var(--txt); font-weight:700; }
+  .art-chip button { padding:5px 10px; font-size:12px; border-radius:8px; }
+
+  .composer { border-top:1px solid var(--line); padding:11px; display:flex; gap:9px; align-items:flex-end; }
+  .composer textarea { flex:1; resize:none; min-height:46px; max-height:150px; line-height:1.6;
+    background:var(--field); color:var(--txt); border:1px solid var(--line); border-radius:10px;
+    padding:11px 12px; font-size:15px; }
   .composer button { padding:12px 18px; white-space:nowrap; }
 
-  .stage-head { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line); }
-  .stage-head .title { font-size:13px; font-weight:600; color:var(--mut); flex:1; }
-  .stage-head button { padding:8px 14px; font-size:13px; }
+  .stage-head { display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .tabs { display:flex; gap:4px; background:var(--field); border:1px solid var(--line); border-radius:9px; padding:3px; }
+  .tabs button { background:transparent; color:var(--mut); padding:5px 11px; font-size:12.5px; border-radius:6px; font-weight:600; }
+  .tabs button.on { background:#22304a; color:var(--txt); }
+  .stage-head .title { flex:1; min-width:60px; font-size:12.5px; color:var(--mut); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .stage-head button.secondary { padding:6px 10px; font-size:12px; border-radius:8px; }
+
   iframe { flex:1; width:100%; min-height:0; border:0; background:#fff; }
-  @media (max-width:900px){ iframe { flex:none; height:60vh; } }
-  .stage-empty { flex:1; display:grid; place-items:center; color:var(--mut); font-size:14px; text-align:center; padding:24px; }
-  @media (max-width:900px){ .stage-empty { height:60vh; } }
+  @media (max-width:900px){ iframe { flex:none; height:62vh; } }
+  .stage-empty { flex:1; display:grid; place-items:center; color:var(--mut); font-size:13.5px; text-align:center; padding:24px; }
+  @media (max-width:900px){ .stage-empty { height:34vh; } }
+  pre.code { flex:1; min-height:0; margin:0; padding:14px; overflow:auto; direction:ltr; text-align:left;
+    white-space:pre-wrap; overflow-wrap:anywhere; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:13px; line-height:1.65; color:#dfe7f3; background:#0a0e16; }
+  @media (max-width:900px){ pre.code { flex:none; height:62vh; } }
+  .foot { padding:7px 14px; border-top:1px solid var(--line); font-size:11.5px; color:var(--mut); }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
     <h1>vaka</h1>
-    <p>اطلب أي حاجة — لعبة، أداة، حاسبة، صفحة — وأنا أبنيها، وتعدّلها بالكلام.</p>
+    <p>اكتب أي حاجة — كود، أداة، لعبة، نص، خطة — وأنا أنفّذها وأسلّمك الناتج.</p>
   </div>
+  <select id="model" title="النموذج">
+    <option value="qwen">متوازن</option>
+    <option value="llama70">أقوى</option>
+    <option value="scout">أسرع</option>
+  </select>
   <button id="reset" class="secondary" type="button">جديد</button>
 </header>
 
 <main class="app">
-  <section class="panel chat">
-    <div class="settings">
-      <div class="row">
-        <div>
-          <label for="provider">المزوّد</label>
-          <select id="provider">
-            <option value="gemini">Gemini</option>
-            <option value="openrouter" selected>OpenRouter</option>
-            <option value="groq">Groq</option>
-          </select>
-        </div>
-        <div>
-          <label for="model">النموذج</label>
-          <input id="model" list="openrouter-models" value="z-ai/glm-5.3:free">
-          <datalist id="openrouter-models">
-            <option value="google/gemma-4-31b-it:free"></option>
-            <option value="google/gemma-4-26b-a4b-it:free"></option>
-            <option value="nvidia/nemotron-3.5-lightning:free"></option>
-          </datalist>
-          <small id="modelHint">موديلات OpenRouter مجانية أخرى: google/gemma-4-31b-it:free، google/gemma-4-26b-a4b-it:free، nvidia/nemotron-3.5-lightning:free</small>
-        </div>
-      </div>
-      <div>
-        <label for="key" id="keyLabel">مفتاح OpenRouter (اختياري)</label>
-        <input id="key" type="password" autocomplete="off" placeholder="من OpenRouter">
-        <small id="keyHint">المفتاح بيفضل في المتصفح وبيتبع بس لمزوّد OpenRouter المختار. من غير مفتاح هتشتغل نسخة تجريبية بقالب جاهز.</small>
-      </div>
-    </div>
-
-    <div id="msgs" class="msgs"></div>
-
-    <form id="composer" class="composer">
-      <textarea id="msg" rows="1" placeholder="اكتب اللي عايز تبنيه أو تعدّله…"></textarea>
-      <button id="send" type="submit">ابعت</button>
-    </form>
-  </section>
-
   <section class="panel stage">
     <div class="stage-head">
-      <span class="title">المعاينة</span>
-      <button id="download" class="secondary" type="button" disabled>نزّل السورس</button>
+      <div class="tabs">
+        <button id="tabPreview" class="on" type="button">المعاينة</button>
+        <button id="tabCode" type="button">الناتج</button>
+      </div>
+      <span class="title" id="stageTitle"></span>
+      <button id="copy" class="secondary" type="button" disabled>نسخ</button>
+      <button id="download" class="secondary" type="button" disabled>تنزيل</button>
+      <button id="open" class="secondary" type="button" disabled>فتح</button>
     </div>
-    <div id="previewEmpty" class="stage-empty">لسه مفيش حاجة مبنية — اكتب أول طلب في الشات.</div>
-    <iframe id="preview" title="vaka preview" sandbox="allow-scripts" hidden></iframe>
+    <div id="stageEmpty" class="stage-empty">لسه مفيش ناتج — ابعت أول طلب من الشات.</div>
+    <iframe id="preview" title="ناتج vaka" sandbox="allow-scripts allow-forms allow-modals" hidden></iframe>
+    <pre id="code" class="code" hidden></pre>
+    <div class="foot" id="foot">مجاني ضمن حدود Cloudflare اليومية.</div>
+  </section>
+
+  <section class="panel chat">
+    <div id="msgs" class="msgs"></div>
+    <form id="composer" class="composer">
+      <textarea id="msg" rows="1" placeholder="اكتب طلبك… مثال: حاسبة علمية، لعبة تخمين، خطة مذاكرة أسبوع، دالة بايثون"></textarea>
+      <button id="send" type="submit">نفّذ</button>
+    </form>
   </section>
 </main>
 
 <script>
-// ---- Owner controls (edit in code, not by chat) ----
-const CONFIG = {
-  enableImages: false,        // true = vaka may be asked to generate an image file (it builds pages, not pictures)
-  enableSourceDownload: true, // false = hide source download
-  blockedTerms: [],           // e.g. ["قمار", "gambling"]
-};
-// ---------------------------------------------------
+(function () {
+  "use strict";
 
-const $ = (id) => document.getElementById(id);
-const PROVIDERS = {
-  gemini: { label: "Gemini", model: "gemini-2.5-flash", keyHint: "من Google AI Studio" },
-  openrouter: { label: "OpenRouter", model: "z-ai/glm-5.3:free", keyHint: "من OpenRouter" },
-  groq: { label: "Groq", model: "openai/gpt-oss-20b", keyHint: "من Groq" },
-};
-function selectedProvider() { return PROVIDERS[$("provider").value]; }
-function syncProviderFields() {
-  const provider = selectedProvider();
-  $("keyLabel").textContent = `مفتاح ${provider.label} (اختياري)`;
-  $("key").placeholder = provider.keyHint;
-  $("keyHint").textContent = `المفتاح بيفضل في المتصفح وبيتبع بس لمزوّد ${provider.label} المختار. من غير مفتاح هتشتغل نسخة تجريبية بقالب جاهز.`;
-  if ($("provider").value === "openrouter") {
-    $("model").setAttribute("list", "openrouter-models");
-    $("modelHint").textContent = "موديلات OpenRouter مجانية أخرى: google/gemma-4-31b-it:free، google/gemma-4-26b-a4b-it:free، nvidia/nemotron-3.5-lightning:free";
-  } else {
-    $("model").removeAttribute("list");
-    $("modelHint").textContent = "اكتب اسم النموذج المتاح لدى المزوّد المختار.";
+  var WORKER_URL = "https://vaka-1wb.pages.dev";
+  var API = location.hostname.indexOf("github.io") >= 0 ? WORKER_URL : "";
+  var LS = "vaka.v1";
+  var EXAMPLES = ["آلة حاسبة علمية", "لعبة تخمين رقم من 1 لـ 100", "خطة مذاكرة أسبوع لثانوية عامة", "دالة بايثون تحوّل الثواني لساعات"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { messages: [], artifact: null, model: "qwen", view: "preview" };
+  var busy = false;
+
+  function save() {
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
   }
-}
-$("provider").addEventListener("change", () => {
-  $("model").value = selectedProvider().model;
-  syncProviderFields();
-});
-syncProviderFields();
-
-const SYSTEM_PROMPT = [
-  "You are vaka. The user describes anything they want built, and you build it as ONE working self-contained HTML file.",
-  "",
-  "Output rules:",
-  "- Reply with the HTML file and nothing else: no markdown fences, no explanation, no question before it.",
-  "- Start with <!doctype html>. All CSS in <style>, all JS in <script>, inside that one file. No build step, no extra files.",
-  "- Always return the complete file, never a partial file, a diff or a truncated copy.",
-  "",
-  "What to build:",
-  "- Whatever is asked: a website, landing page, web app, game, calculator, converter, tool, form, dashboard, quiz, timer, chart, anything at all.",
-  "- Make it actually work. Every button, field, key press, score, calculation and state change must do what it looks like it does.",
-  "- Real content only: real names, numbers, prices, labels and copy written for this exact request. No lorem ipsum, no \"TODO\", no \"قريباً\", no dummy placeholders, no dead links, no empty sections.",
-  "- If the request is in Arabic, the interface is Arabic with lang=\"ar\" dir=\"rtl\". Otherwise match the language of the request.",
-  "- Responsive: usable from 360px wide up to a desktop screen, with no horizontal scrolling.",
-  "- Polished look: sensible colour, spacing, type scale and light motion. Build graphics from CSS, inline SVG and emoji.",
-  "",
-  "Runtime limits (the file runs inside a sandboxed iframe with no network and no storage):",
-  "- No fetch, XHR, WebSocket, external scripts, stylesheets, fonts, images or CDNs. Everything inline.",
-  "- No localStorage, sessionStorage, cookies or IndexedDB. Keep all state in JavaScript variables.",
-  "- No alert, confirm or prompt; build that interaction inside the page.",
-  "- Call preventDefault() on every form submit and keep the whole flow inside the page."
-].join("\n");
-
-let currentHtml = "";
-let turns = [];          // { text } for each request the user sent in this project
-let busy = false;
-
-function esc(s) {
-  return s.replace(/[&<>"']/g, (c) =>
-    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
-}
-
-function checkRequest(text) {
-  // vaka builds pages, not pictures: only an explicit request to generate an image is refused.
-  const wantsImage = /^\s*(?:اعمل|ارسم|ولّد|ولد|generate|draw|create|make)\s+(?:لي|لى|me\s+)?(?:an?\s+)?(?:صورة|صور|لوجو|شعار|image|photo|picture|logo|illustration)/i;
-  if (!CONFIG.enableImages && wantsImage.test(text)) {
-    return "أنا ببني صفحات شغالة، مش بولّد صور. اطلب مني صفحة أو أداة أو لعبة وأنا أعملها.";
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (!raw) return false;
+      var s = JSON.parse(raw);
+      if (!s || !Array.isArray(s.messages)) return false;
+      state = { messages: s.messages, artifact: s.artifact || null, model: s.model || "qwen", view: s.view || "preview" };
+      return true;
+    } catch (e) { return false; }
   }
-  const hit = CONFIG.blockedTerms.find((t) => text.toLowerCase().includes(t.toLowerCase()));
-  if (hit) return "الموضوع ده في قائمة المحظورات.";
-  return null;
-}
 
-function addMsg(who, text, isError) {
-  const el = document.createElement("div");
-  el.className = "msg " + who + (isError ? " err" : "");
-  el.textContent = text;
-  $("msgs").appendChild(el);
-  $("msgs").scrollTop = $("msgs").scrollHeight;
-  return el;
-}
-
-function clearHint() {
-  const hint = $("msgs").querySelector(".hint");
-  if (hint) hint.remove();
-}
-
-function showHint() {
-  const hint = document.createElement("div");
-  hint.className = "hint";
-  hint.textContent = "اكتب أي حاجة عايز تبنيها. مثال: لعبة تخمين رقم، حاسبة قروض، داشبورد مبيعات، صفحة لكافيه.";
-  const chips = document.createElement("div");
-  chips.className = "chips";
-  ["لعبة ثعبان", "حاسبة قروض", "لاندنج بيج لكافيه", "داشبورد مبيعات", "فورم تسجيل"].forEach((label) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip";
-    b.textContent = label;
-    b.onclick = () => { $("msg").value = label; autosize(); $("msg").focus(); };
-    chips.appendChild(b);
-  });
-  hint.appendChild(chips);
-  $("msgs").appendChild(hint);
-}
-
-function autosize() {
-  const t = $("msg");
-  t.style.height = "auto";
-  t.style.height = Math.min(t.scrollHeight, 140) + "px";
-}
-
-function show(html) {
-  currentHtml = html;
-  $("preview").srcdoc = html;
-  $("preview").hidden = false;
-  $("previewEmpty").hidden = true;
-  $("download").disabled = !CONFIG.enableSourceDownload;
-}
-
-function clearAll() {
-  currentHtml = "";
-  turns = [];
-  $("msgs").innerHTML = "";
-  $("preview").removeAttribute("srcdoc");
-  $("preview").hidden = true;
-  $("previewEmpty").hidden = false;
-  $("download").disabled = true;
-  $("msg").value = "";
-  autosize();
-  showHint();
-  $("msg").focus();
-}
-
-function demoSite(desc) {
-  const title = esc(desc.split(/[،.\n]/)[0].slice(0, 60) || "تجربة vaka");
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<style>body{font-family:system-ui,Tahoma,sans-serif;margin:0;background:#fff7ed;color:#1f2937}
-.hero{padding:72px 24px;text-align:center;background:linear-gradient(135deg,#ffedd5,#e0e7ff)}
-h1{font-size:38px;margin:0 0 12px}.wrap{max-width:860px;margin:auto;padding:36px 24px}
-.card{background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:22px;margin:14px 0}
-button{background:#6d5cff;color:#fff;border:0;border-radius:10px;padding:12px 24px;font-size:16px}</style>
-</head><body><div class="hero"><h1>${title}</h1><p>${esc(desc)}</p>
-<button>ابدأ دلوقتي</button></div><div class="wrap">
-<div class="card"><h2>دي نسخة تجريبية</h2><p>الصفحة دي قالب جاهز من vaka. حط مفتاح المزوّد المختار عشان يتولّد اللي طلبته بالظبط — لعبة، أداة، داشبورد، أو أي حاجة تانية.</p></div>
-<div class="card"><h2>إيه اللي هيجي مكانها</h2><p>ملف HTML واحد شغال، بكل اللي طلبته — بالعربي وبالشكل اللي يناسب الطلب.</p></div>
-<div class="card"><h2>بعد كده</h2><p>تقدر تكمّل بالكلام: «خلّي الألوان غامقة»، «زوّد قسم آراء العملاء»، «خليها تشتغل على الموبايل».</p></div>
-</div></body></html>`;
-}
-
-function buildPrompt(request) {
-  const parts = [];
-  const earlier = turns.slice(0, -1).map((t, i) => `${i + 1}. ${t.text}`).slice(-6);
-  if (earlier.length) parts.push("Earlier requests for this same project:\n" + earlier.join("\n"));
-  if (currentHtml) {
-    parts.push("The current file (update it, keep everything that already works unless the request changes it):\n\n" + currentHtml);
-    parts.push("Apply this change and return the full updated file only:\n" + request);
-  } else {
-    parts.push("Build this and return the full file only:\n" + request);
-  }
-  return parts.join("\n\n---\n\n");
-}
-
-async function generate(prompt) {
-  const key = $("key").value.trim();
-  const provider = $("provider").value;
-  const model = $("model").value.trim() || selectedProvider().model;
-  let data;
-  let html = "";
-  if (provider === "gemini") {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-      { method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-        }) });
-    if (!res.ok) {
-      const errorData = await res.json().catch(() => null);
-      const message = errorData?.error?.message || errorData?.message;
-      throw new Error(message || `Gemini request failed (HTTP ${res.status})`);
+  function renderMessages() {
+    var box = $("msgs");
+    box.innerHTML = "";
+    if (!state.messages.length) {
+      var h = document.createElement("div");
+      h.className = "hint";
+      h.appendChild(document.createTextNode("اكتب اللي عايزه بالكلام العادي."));
+      var chips = document.createElement("div");
+      chips.className = "chips";
+      EXAMPLES.forEach(function (ex) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.textContent = ex;
+        b.onclick = function () { $("msg").value = ex; $("msg").focus(); };
+        chips.appendChild(b);
+      });
+      h.appendChild(chips);
+      box.appendChild(h);
+      return;
     }
-    data = await res.json();
-    html = (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("");
-  } else {
-    const endpoint = provider === "openrouter"
-      ? "https://openrouter.ai/api/v1/chat/completions"
-      : "https://api.groq.com/openai/v1/chat/completions";
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json", "Authorization": `Bearer ${key}` },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: prompt },
-        ],
-      }),
+    state.messages.forEach(function (m) {
+      var d = document.createElement("div");
+      d.className = "msg " + (m.role === "user" ? "user" : m.role === "error" ? "bot err" : "bot");
+      d.textContent = m.text;
+      box.appendChild(d);
+      if (m.artifact) {
+        var c = document.createElement("div");
+        c.className = "art-chip";
+        var b = document.createElement("b");
+        b.textContent = m.artifact.title || "ناتج";
+        c.appendChild(b);
+        var sp = document.createElement("span");
+        sp.textContent = m.artifact.kind === "html" ? "صفحة شغالة" : m.artifact.kind === "code" ? "كود" : "نص";
+        c.appendChild(sp);
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "secondary";
+        btn.textContent = "اعرض";
+        btn.onclick = function () { setArtifact(m.artifact); showStage(true); };
+        c.appendChild(btn);
+        box.appendChild(c);
+      }
     });
-    data = await res.json().catch(() => null);
-    if (!res.ok) {
-      const apiError = data?.error;
-      const message = (typeof apiError === "string" ? apiError : apiError?.message) || data?.message || data?.detail;
-      const providerName = selectedProvider().label;
-      throw new Error(message || `${providerName} request failed (HTTP ${res.status})`);
-    }
-    const content = data?.choices?.[0]?.message?.content;
-    html = Array.isArray(content)
-      ? content.map((part) => typeof part === "string" ? part : part.text || "").join("")
-      : (typeof content === "string" ? content : "");
+    box.scrollTop = box.scrollHeight;
   }
-  html = html.trim().replace(/^```(?:html)?\s*/i, "").replace(/\s*```$/, "");
-  const start = html.search(/<!doctype html|<html[\s>]/i);
-  if (start === -1) throw new Error("النموذج مرجّعش HTML صالح");
-  return html.slice(start);
-}
 
-function setBusy(value) {
-  busy = value;
-  $("send").disabled = value;
-  $("send").textContent = value ? "بيبني…" : "ابعت";
-}
+  function pushMsg(role, text) {
+    var m = { role: role, text: text };
+    state.messages.push(m);
+    save();
+    renderMessages();
+    return m;
+  }
 
-async function send() {
-  if (busy) return;
-  const text = $("msg").value.trim();
-  if (!text) return;
-  clearHint();
-  $("msg").value = "";
-  autosize();
-  addMsg("user", text);
-  turns.push({ text });
+  function setArtifact(a) {
+    state.artifact = a;
+    save();
+    renderStage();
+  }
 
-  const blocked = checkRequest(text);
-  if (blocked) { addMsg("bot", blocked); return; }
-
-  const key = $("key").value.trim();
-  if (!key) {
-    if (!currentHtml) {
-      show(demoSite(text));
-      addMsg("bot", `دي نسخة تجريبية بقالب جاهز. حط مفتاح ${selectedProvider().label} فوق عشان أبني اللي طلبته بالظبط.`);
+  function renderStage() {
+    var a = state.artifact;
+    $("stageTitle").textContent = a ? (a.title || "") : "";
+    $("copy").disabled = !a;
+    $("download").disabled = !a;
+    $("open").disabled = !a || a.kind !== "html";
+    if (!a) {
+      $("stageEmpty").hidden = false;
+      $("preview").hidden = true;
+      $("code").hidden = true;
+      return;
+    }
+    var previewTab = a.kind === "html";
+    if (!previewTab) state.view = "code";
+    if (state.view === "preview" && previewTab) {
+      $("stageEmpty").hidden = true;
+      $("code").hidden = true;
+      $("preview").hidden = false;
+      if ($("preview").srcdoc !== a.content) $("preview").srcdoc = a.content;
+      $("tabPreview").classList.add("on");
+      $("tabCode").classList.remove("on");
     } else {
-      addMsg("bot", `التعديل محتاج مفتاح ${selectedProvider().label}. حطه فوق وأنا أكمّل.`);
+      $("stageEmpty").hidden = true;
+      $("preview").hidden = true;
+      $("code").hidden = false;
+      $("code").textContent = a.content;
+      $("tabCode").classList.add("on");
+      $("tabPreview").classList.remove("on");
     }
-    return;
   }
 
-  const first = !currentHtml;
-  setBusy(true);
-  const typing = addMsg("bot", "…");
-  try {
-    const html = await generate(buildPrompt(text));
-    show(html);
-    const complete = /<\/html>\s*$/i.test(html);
-    typing.textContent = first
-      ? "تم — دي أول نسخة. قولي أي تعديل عايزه."
-      : "تم التعديل.";
-    if (!complete) typing.textContent += " (الملف ممكن يكون ناقص — ابعت «كمّل» لو فيه حاجة مش ظاهرة.)";
-  } catch (e) {
-    typing.className = "msg bot err";
-    typing.textContent = "حصلت مشكلة: " + e.message;
+  function showStage(focusIt) {
+    if (window.innerWidth <= 900 && focusIt) {
+      var el = document.querySelector(".stage");
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
-  setBusy(false);
-}
 
-$("composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
-$("msg").addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
-});
-$("msg").addEventListener("input", autosize);
-$("reset").addEventListener("click", clearAll);
+  function stripFences(s) {
+    var bt = String.fromCharCode(96, 96, 96);
+    var t = s.replace(/^\s*[\r\n]+/, "");
+    if (t.slice(0, 3) === bt) {
+      var nl = t.indexOf("\n");
+      t = nl >= 0 ? t.slice(nl + 1) : t.slice(3);
+    }
+    t = t.replace(/\s+$/, "");
+    if (t.slice(-3) === bt) t = t.slice(0, -3);
+    return t.replace(/\s+$/, "");
+  }
 
-$("download").onclick = () => {
-  if (!currentHtml || !CONFIG.enableSourceDownload) return;
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([currentHtml], { type: "text/html" }));
-  a.download = "vaka.html";
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
+  function parseOut(text) {
+    var kind = "text", title = "", content = text;
+    var km = text.match(/<<<\s*KIND\s*>>>\s*([A-Za-z]+)/);
+    if (km) kind = km[1].toLowerCase();
+    var tm = text.match(/<<<\s*TITLE\s*>>>\s*([^\r\n]*)/);
+    if (tm) title = tm[1].trim();
+    var idx = text.search(/<<<\s*CONTENT\s*>>>/);
+    if (idx >= 0) {
+      var after = text.slice(idx).replace(/^<<<\s*CONTENT\s*>>>/, "");
+      content = after;
+    } else {
+      var h = text.search(/<!doctype html|<html[\s>]/i);
+      if (h >= 0) { kind = "html"; content = text.slice(h); }
+    }
+    content = stripFences(content).replace(/<<<\s*(END|KIND|TITLE)\s*>>>[\s\S]*$/, "").trim();
+    if (kind === "html" && !/<[a-zA-Z]/.test(content)) kind = "text";
+    if (["html", "code", "text", "ask"].indexOf(kind) < 0) kind = "text";
+    if (!title) title = kind === "html" ? "صفحة" : kind === "code" ? "كود" : "ناتج";
+    return { kind: kind, title: title.slice(0, 80), content: content };
+  }
 
-if (!CONFIG.enableSourceDownload) $("download").style.display = "none";
-showHint();
-autosize();
+  function extFor(a) {
+    if (a.kind === "html") return ".html";
+    if (a.kind === "code") {
+      var m = (a.title || "").match(/\.([a-zA-Z0-9]{1,8})$/);
+      if (m) return "." + m[1].toLowerCase();
+      if (/بايثون|python|py/i.test(a.title)) return ".py";
+      if (/sql/i.test(a.title)) return ".sql";
+      return ".txt";
+    }
+    return ".md";
+  }
+
+  function fileName(a) {
+    var base = (a.title || "vaka").replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 60) || "vaka";
+    var ext = extFor(a);
+    if (base.toLowerCase().slice(-ext.length) === ext) return base;
+    return base + ext;
+  }
+
+  function setBusy(on) {
+    busy = on;
+    $("send").disabled = on;
+    $("send").textContent = on ? "…" : "نفّذ";
+  }
+
+  function historyFor() {
+    return state.messages.filter(function (m) { return m.role === "user" || m.role === "assistant"; })
+      .slice(-10).map(function (m) { return { role: m.role, content: m.text }; });
+  }
+
+  function send(text) {
+    if (busy) return;
+    text = (text || "").trim();
+    if (!text) return;
+    $("msg").value = "";
+    $("msg").style.height = "auto";
+    pushMsg("user", text);
+    setBusy(true);
+
+    var holder = { role: "assistant", text: "تمام، يتم التنفيذ", working: true };
+    state.messages.push(holder);
+    renderMessages();
+    var box = $("msgs");
+    var last = box.lastChild;
+    if (last) { last.className = "msg bot working"; last.innerHTML = ""; last.appendChild(document.createTextNode("تمام، يتم التنفيذ")); var sp = document.createElement("span"); sp.className = "dots"; last.appendChild(sp); box.scrollTop = box.scrollHeight; }
+
+    var payload = { message: text, history: historyFor().slice(0, -1), artifact: state.artifact, model: state.model };
+
+    fetch(API + "/api/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (res) {
+      if (!res.ok) {
+        return res.json().catch(function () { return {}; }).then(function (j) {
+          throw new Error(j.error || ("فشل الطلب (" + res.status + ")"));
+        });
+      }
+      var reader = res.body.getReader();
+      var dec = new TextDecoder();
+      var buf = "", acc = "";
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return acc;
+          buf += dec.decode(r.value, { stream: true });
+          var lines = buf.split("\n");
+          buf = lines.pop();
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim();
+            if (!line || line.indexOf("data:") !== 0) continue;
+            var data = line.slice(5).trim();
+            if (!data || data === "[DONE]") continue;
+            try {
+              var j = JSON.parse(data);
+              var piece = "";
+              if (j && j.choices && j.choices[0] && j.choices[0].delta && typeof j.choices[0].delta.content === "string") piece = j.choices[0].delta.content;
+              else if (j && typeof j.response === "string") piece = j.response;
+              if (piece) acc += piece;
+            } catch (e) {}
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function (acc) {
+      var out = parseOut(acc || "");
+      if (!out.content) throw new Error("المزوّد (Cloudflare) مردّش ناتج — غالبًا فلتر المزوّد مش الأداة. جرّب تصيغ الطلب تاني.");
+      holder.working = false;
+      if (out.kind === "ask") {
+        holder.text = out.content;
+        save();
+        renderMessages();
+        $("foot").textContent = "محتاج تفصيلة واحدة بس وأنا أنفّذ.";
+        setTimeout(function () { $("msg").focus(); }, 50);
+        return;
+      }
+      holder.text = "تمام، يتم التنفيذ";
+      holder.artifact = { kind: out.kind, title: out.title, content: out.content };
+      state.artifact = holder.artifact;
+      save();
+      renderMessages();
+      renderStage();
+      showStage(true);
+      $("foot").textContent = out.kind === "html" ? "الصفحة شغالة في المعاينة — تقدر تنزّلها أو تفتحها في تاب." : "الناتج جاهز — انسخه أو نزّله.";
+    }).catch(function (err) {
+      holder.working = false;
+      state.messages.pop();
+      pushMsg("error", "معلش، حصلت مشكلة: " + (err && err.message ? err.message : "خطأ غير معروف"));
+    }).then(function () {
+      setBusy(false);
+      renderMessages();
+    });
+  }
+
+  $("composer").addEventListener("submit", function (e) {
+    e.preventDefault();
+    send($("msg").value);
+  });
+
+  $("msg").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send($("msg").value); }
+  });
+
+  $("msg").addEventListener("input", function () {
+    this.style.height = "auto";
+    this.style.height = Math.min(this.scrollHeight, 150) + "px";
+  });
+
+  $("reset").addEventListener("click", function () {
+    if (busy) return;
+    state = { messages: [], artifact: null, model: state.model, view: "preview" };
+    try { localStorage.removeItem(LS); } catch (e) {}
+    $("preview").srcdoc = "";
+    $("foot").textContent = "مجاني ضمن حدود Cloudflare اليومية.";
+    renderMessages();
+    renderStage();
+    $("msg").focus();
+  });
+
+  $("model").addEventListener("change", function () { state.model = this.value; save(); });
+
+  $("tabPreview").addEventListener("click", function () {
+    if (!state.artifact || state.artifact.kind !== "html") return;
+    state.view = "preview"; save(); renderStage();
+  });
+  $("tabCode").addEventListener("click", function () {
+    if (!state.artifact) return;
+    state.view = "code"; save(); renderStage();
+  });
+
+  $("copy").addEventListener("click", function () {
+    var a = state.artifact;
+    if (!a) return;
+    var done = function () { $("foot").textContent = "اتنسخ."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(a.content).then(done, function () { fallbackCopy(a.content, done); });
+    } else { fallbackCopy(a.content, done); }
+  });
+
+  function fallbackCopy(text, done) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); done(); } catch (e) { $("foot").textContent = "النسخ مش متاح — حدّد النص وانسخه."; }
+    document.body.removeChild(ta);
+  }
+
+  $("download").addEventListener("click", function () {
+    var a = state.artifact;
+    if (!a) return;
+    var blob = new Blob([a.content], { type: a.kind === "html" ? "text/html;charset=utf-8" : "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = fileName(a);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  });
+
+  $("open").addEventListener("click", function () {
+    var a = state.artifact;
+    if (!a || a.kind !== "html") return;
+    var blob = new Blob([a.content], { type: "text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    window.open(url, "_blank");
+    setTimeout(function () { URL.revokeObjectURL(url); }, 20000);
+  });
+
+  var had = load();
+  $("model").value = state.model;
+  renderMessages();
+  renderStage();
+  if (had && state.artifact) $("foot").textContent = "رجّعت آخر شغل محفوظ.";
+})();
 </script>
 </body>
 </html>
